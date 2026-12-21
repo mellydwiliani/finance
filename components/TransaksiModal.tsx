@@ -166,12 +166,22 @@ export default function TransaksiModal({ data, kategori, bulan, onClose }: Props
                 maxLength={100}
               />
               <datalist id="daftar-kategori">
-                {kategori.map((k) => <option key={k} value={k} />)}
+                {(kategori.includes('Tabungan') ? kategori : [...kategori, 'Tabungan']).map((k) => (
+                  <option key={k} value={k} />
+                ))}
               </datalist>
             </div>
           </div>
 
           </fieldset>
+
+          {!terkunci && kat.trim().toLowerCase() === 'tabungan' && (
+            <div className="alert alert-success" style={{ marginBottom: 0 }}>
+              {jenis === 'keluar'
+                ? 'Kategori Tabungan: uang ini akan masuk ke Tabungan dan mengurangi saldo.'
+                : 'Kategori Tabungan: uang ini dianggap diambil dari Tabungan dan menambah saldo.'}
+            </div>
+          )}
 
           <div className="modal-footer">
             {terkunci && (

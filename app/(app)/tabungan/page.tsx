@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTabungan } from '@/lib/data';
+import { getKategori, getTabungan } from '@/lib/data';
 import { rp } from '@/lib/format';
 import TabunganView, { type BarisTabungan } from '@/components/TabunganView';
 
@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: 'Tabungan' };
 export const dynamic = 'force-dynamic';
 
 export default async function TabunganPage() {
-  let rows;
+  let rows, kategori;
   try {
-    rows = await getTabungan();
+    [rows, kategori] = await Promise.all([getTabungan(), getKategori()]);
   } catch (e) {
     console.error(e);
     return <div className="alert alert-error">Tidak bisa terhubung ke database. Periksa DATABASE_URL.</div>;
@@ -30,7 +30,7 @@ export default async function TabunganPage() {
       <div className="page-header">
         <div>
           <h1>Tabungan</h1>
-          <p>Uang yang disisihkan untuk ditabung</p>
+          <p>Dari menu ini, atau dari Catatan dengan kategori &quot;Tabungan&quot;</p>
         </div>
       </div>
 
@@ -55,7 +55,7 @@ export default async function TabunganPage() {
         </div>
       </div>
 
-      <TabunganView rows={baris} total={saldo} />
+      <TabunganView rows={baris} total={saldo} kategori={kategori} />
     </>
   );
 }

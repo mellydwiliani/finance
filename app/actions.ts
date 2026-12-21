@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sql, withTransaction } from '@/lib/db';
 import { AUTH_COOKIE, authToken } from '@/lib/auth';
+import { SQL_TOTAL_TABUNGAN } from '@/lib/data';
 
 export type SimpanInput = {
   id?: number;
@@ -31,7 +32,8 @@ function validasi(d: SimpanInput): string | null {
 export async function simpanTransaksi(d: SimpanInput): Promise<HasilAksi> {
   const error = validasi(d);
   if (error) return { ok: false, error };
-  const kategori = d.kategori.trim() || null;
+  const kat = d.kategori.trim();
+  const kategori = kat.toLowerCase() === 'tabungan' ? 'Tabungan' : kat || null;
   try {
     if (d.id) {
       const [linked] = await sql(`SELECT 1 FROM tabungan WHERE transaksi_id = $1`, [d.id]);
@@ -128,12 +130,11 @@ export async function simpanTabungan(d: SimpanTabunganInput): Promise<HasilAksi>
         transaksiId = lama.transaksi_id;
       }
 
-      // Saldo tabungan tidak boleh minus
-      const [{ total }] = await q<{ total: number }>(
-        `SELECT COALESCE(SUM(CASE WHEN jenis = 'setor' THEN jumlah ELSE -jumlah END), 0) AS total
-           FROM tabungan WHERE id IS DISTINCT FROM $1`,
-        [d.id ?? null],
-      );
+      // Saldo tabungan tidak boleh minus (hitung tanpa data yang sedang diubah)
+      const [{ total }] = await q<{ total: number }>(`SELECT ${SQL_TOTAL_TABUNGAN} AS total`, [
+        d.id ?? null,
+        transaksiId,
+      ]);
       const sesudah = total + (d.jenis === 'setor' ? d.jumlah : -d.jumlah);
       if (sesudah < 0) {
         throw new GagalValidasi(

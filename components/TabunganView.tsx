@@ -1,17 +1,49 @@
 'use client';
 
 import { useState } from 'react';
-import type { Tabungan } from '@/lib/data';
+import type { RiwayatTabungan, Tabungan, Transaksi } from '@/lib/data';
 import { rp, rupiah, tanggalPendek } from '@/lib/format';
 import TabunganModal from './TabunganModal';
+import TransaksiModal from './TransaksiModal';
 
-export type BarisTabungan = Tabungan & { saldo: number };
+export type BarisTabungan = RiwayatTabungan & { saldo: number };
 
-export default function TabunganView({ rows, total }: { rows: BarisTabungan[]; total: number }) {
-  const [modal, setModal] = useState<{ data: Tabungan | null } | null>(null);
-  const tambah = () => setModal({ data: null });
-  const ubah = (t: Tabungan) => setModal({ data: t });
-  const ket = (r: Tabungan) => r.keterangan || (r.jenis === 'setor' ? 'Setor tabungan' : 'Ambil tabungan');
+type Modal = { tipe: 'tabungan'; data: Tabungan | null } | { tipe: 'catatan'; data: Transaksi };
+
+export default function TabunganView({ rows, total, kategori }: { rows: BarisTabungan[]; total: number; kategori: string[] }) {
+  const [modal, setModal] = useState<Modal | null>(null);
+  const tambah = () => setModal({ tipe: 'tabungan', data: null });
+  const ubah = (r: RiwayatTabungan) => {
+    if (r.tabungan_id) {
+      setModal({
+        tipe: 'tabungan',
+        data: {
+          id: r.tabungan_id,
+          tanggal: r.tanggal,
+          keterangan: r.ket_tabungan,
+          jenis: r.jenis,
+          jumlah: r.jumlah,
+          transaksi_id: r.transaksi_id,
+        },
+      });
+    } else if (r.transaksi_id) {
+      // dicatat langsung dari menu Catatan
+      setModal({
+        tipe: 'catatan',
+        data: {
+          id: r.transaksi_id,
+          tanggal: r.tanggal,
+          keterangan: r.keterangan ?? '',
+          kategori: 'Tabungan',
+          jenis: r.jenis === 'setor' ? 'keluar' : 'masuk',
+          jumlah: r.jumlah,
+        },
+      });
+    }
+  };
+  const ket = (r: RiwayatTabungan) => r.keterangan || (r.jenis === 'setor' ? 'Setor tabungan' : 'Ambil tabungan');
+  const key = (r: RiwayatTabungan) => `${r.tabungan_id ?? 'x'}-${r.transaksi_id ?? 'x'}`;
+  const asal = (r: RiwayatTabungan) => (r.tabungan_id ? null : 'dari Catatan');
 
   return (
     <>
@@ -48,14 +80,18 @@ export default function TabunganView({ rows, total }: { rows: BarisTabungan[]; t
                   </thead>
                   <tbody>
                     {rows.map((r, i) => (
-                      <tr key={r.id} onDoubleClick={() => ubah(r)}>
+                      <tr key={key(r)} onDoubleClick={() => ubah(r)}>
                         <td className="no">{i + 1}</td>
                         <td className="tgl">{tanggalPendek(r.tanggal)}</td>
                         <td className="ket">
                           {ket(r)}
                           {r.transaksi_id && (
-                            <span className="badge badge-neutral" style={{ marginLeft: 8 }} title="Ikut tercatat di menu Catatan">
-                              tercatat
+                            <span
+                              className="badge badge-neutral"
+                              style={{ marginLeft: 8 }}
+                              title={r.tabungan_id ? 'Ikut tercatat di menu Catatan' : 'Dicatat dari menu Catatan dengan kategori Tabungan'}
+                            >
+                              {r.tabungan_id ? 'tercatat' : 'dari Catatan'}
                             </span>
                           )}
                         </td>
@@ -81,11 +117,14 @@ export default function TabunganView({ rows, total }: { rows: BarisTabungan[]; t
             <div className="tx-list" style={{ padding: '14px 12px 4px' }}>
               <div className="tx-items" style={{ marginBottom: 14 }}>
                 {[...rows].reverse().map((r) => (
-                  <button className="tx-item" key={r.id} onClick={() => ubah(r)}>
+                  <button className="tx-item" key={key(r)} onClick={() => ubah(r)}>
                     <div className={`tx-dot ${r.jenis === 'setor' ? 'in' : 'out'}`}>{r.jenis === 'setor' ? '+' : '−'}</div>
                     <div className="tx-body">
                       <div className="tx-ket">{ket(r)}</div>
-                      <div className="tx-meta">{tanggalPendek(r.tanggal)}</div>
+                      <div className="tx-meta">
+                        {tanggalPendek(r.tanggal)}
+                        {asal(r) && ` · ${asal(r)}`}
+                      </div>
                     </div>
                     <div className={`tx-amt ${r.jenis === 'setor' ? 'in' : 'out'}`}>
                       {r.jenis === 'setor' ? '+' : '−'}{rupiah(r.jumlah)}
@@ -103,7 +142,10 @@ export default function TabunganView({ rows, total }: { rows: BarisTabungan[]; t
         + Tabungan
       </button>
 
-      {modal && <TabunganModal data={modal.data} onClose={() => setModal(null)} />}
+      {modal?.tipe === 'tabungan' && <TabunganModal data={modal.data} onClose={() => setModal(null)} />}
+      {modal?.tipe === 'catatan' && (
+        <TransaksiModal data={modal.data} kategori={kategori} bulan={null} onClose={() => setModal(null)} />
+      )}
     </>
   );
 }

@@ -121,16 +121,55 @@ export type Tabungan = {
   transaksi_id: number | null;
 };
 
+/** Kategori catatan yang dihitung sebagai tabungan (huruf besar/kecil diabaikan) */
+export const KATEGORI_TABUNGAN = 'Tabungan';
+export const SQL_IS_TABUNGAN = `LOWER(TRIM(COALESCE(kategori, ''))) = 'tabungan'`;
+
+/**
+ * Satu baris riwayat tabungan. Sumbernya:
+ *  - menu Tabungan tanpa catatan      -> tabungan_id terisi, transaksi_id null
+ *  - menu Tabungan + catatan otomatis -> keduanya terisi
+ *  - menu Catatan, kategori "Tabungan" -> tabungan_id null, transaksi_id terisi
+ * Uang keluar berkategori Tabungan = setor, uang masuk = ambil.
+ */
+export type RiwayatTabungan = {
+  tabungan_id: number | null;
+  transaksi_id: number | null;
+  tanggal: string;
+  keterangan: string | null;
+  /** keterangan asli di tabel tabungan (untuk form ubah) */
+  ket_tabungan: string | null;
+  jenis: JenisTabungan;
+  jumlah: number;
+};
+
 export async function getTabungan() {
-  return sql<Tabungan>(
-    `SELECT id, tanggal, keterangan, jenis, jumlah, transaksi_id
-       FROM tabungan ORDER BY tanggal ASC, id ASC`,
+  return sql<RiwayatTabungan>(
+    `SELECT id AS tabungan_id, NULL::int AS transaksi_id, tanggal, keterangan,
+            keterangan AS ket_tabungan, jenis, jumlah, created_at
+       FROM tabungan WHERE transaksi_id IS NULL
+     UNION ALL
+     SELECT tb.id, t.id, t.tanggal, t.keterangan, tb.keterangan,
+            CASE WHEN t.jenis = 'keluar' THEN 'setor' ELSE 'ambil' END, t.jumlah, t.created_at
+       FROM transaksi t LEFT JOIN tabungan tb ON tb.transaksi_id = t.id
+      WHERE LOWER(TRIM(COALESCE(t.kategori, ''))) = 'tabungan'
+     ORDER BY tanggal ASC, created_at ASC`,
   );
 }
 
+/**
+ * Total tabungan = data menu Tabungan yang tidak tercatat
+ *                + catatan berkategori Tabungan (keluar = +, masuk = −).
+ * Bisa mengecualikan satu data (dipakai saat mengubah).
+ */
+export const SQL_TOTAL_TABUNGAN = `
+  (SELECT COALESCE(SUM(CASE WHEN jenis = 'setor' THEN jumlah ELSE -jumlah END), 0)
+     FROM tabungan WHERE transaksi_id IS NULL AND id IS DISTINCT FROM $1)
+  +
+  (SELECT COALESCE(SUM(CASE WHEN jenis = 'keluar' THEN jumlah ELSE -jumlah END), 0)
+     FROM transaksi WHERE ${SQL_IS_TABUNGAN} AND id IS DISTINCT FROM $2)`;
+
 export async function getTotalTabungan() {
-  const [row] = await sql<{ total: number }>(
-    `SELECT COALESCE(SUM(CASE WHEN jenis = 'setor' THEN jumlah ELSE -jumlah END), 0) AS total FROM tabungan`,
-  );
+  const [row] = await sql<{ total: number }>(`SELECT ${SQL_TOTAL_TABUNGAN} AS total`, [null, null]);
   return row.total;
 }
