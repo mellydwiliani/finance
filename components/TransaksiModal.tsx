@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { hapusTransaksi, simpanTransaksi } from '@/app/actions';
 import type { Jenis, Transaksi } from '@/lib/data';
@@ -23,6 +24,7 @@ const parseAngka = (s: string) => Number(s.replace(/[^\d]/g, '') || 0);
 
 export default function TransaksiModal({ data, kategori, bulan, onClose }: Props) {
   const edit = Boolean(data);
+  const terkunci = Boolean(data?.dari_tabungan);
   const [jenis, setJenis] = useState<Jenis>(data?.jenis ?? 'keluar');
   const [tanggal, setTanggal] = useState(data?.tanggal ?? tanggalDefault(bulan));
   const [keterangan, setKeterangan] = useState(data?.keterangan ?? '');
@@ -90,7 +92,14 @@ export default function TransaksiModal({ data, kategori, bulan, onClose }: Props
             simpan(false);
           }}
         >
+          {terkunci && (
+            <div className="alert alert-warn">
+              Catatan ini dibuat otomatis dari menu Tabungan. Untuk mengubah atau menghapusnya, buka{' '}
+              <Link href="/tabungan" className="link">Tabungan</Link>.
+            </div>
+          )}
           {error && <div className="alert alert-error">{error}</div>}
+          <fieldset disabled={terkunci} className="plain-fieldset">
           {info && <div className="alert alert-success">{info}</div>}
 
           <div className="form-group">
@@ -162,8 +171,13 @@ export default function TransaksiModal({ data, kategori, bulan, onClose }: Props
             </div>
           </div>
 
+          </fieldset>
+
           <div className="modal-footer">
-            {edit && (
+            {terkunci && (
+              <Link href="/tabungan" className="btn btn-primary">Buka Tabungan</Link>
+            )}
+            {edit && !terkunci && (
               <button type="button" className="btn btn-danger" onClick={hapus} disabled={pending} style={{ marginRight: 'auto' }}>
                 Hapus
               </button>
@@ -173,9 +187,11 @@ export default function TransaksiModal({ data, kategori, bulan, onClose }: Props
                 Simpan &amp; Tambah Lagi
               </button>
             )}
-            <button type="submit" className="btn btn-primary" disabled={pending}>
-              {pending ? 'Menyimpan…' : 'Simpan'}
-            </button>
+            {!terkunci && (
+              <button type="submit" className="btn btn-primary" disabled={pending}>
+                {pending ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            )}
           </div>
         </form>
       </div>

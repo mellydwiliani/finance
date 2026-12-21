@@ -1,4 +1,4 @@
-import { Pool, types } from 'pg';
+import { Pool, types, type PoolClient } from 'pg';
 
 // DATE -> string 'YYYY-MM-DD' (hindari geser zona waktu), NUMERIC -> number
 types.setTypeParser(1082, (v) => v);
@@ -49,6 +49,17 @@ CREATE TABLE IF NOT EXISTS transaksi (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_transaksi_tanggal ON transaksi (tanggal);
+CREATE TABLE IF NOT EXISTS tabungan (
+  id            SERIAL PRIMARY KEY,
+  tanggal       DATE NOT NULL,
+  keterangan    TEXT,
+  jenis         VARCHAR(10) NOT NULL CHECK (jenis IN ('setor', 'ambil')),
+  jumlah        NUMERIC(15, 2) NOT NULL CHECK (jumlah > 0),
+  transaksi_id  INTEGER REFERENCES transaksi (id) ON DELETE SET NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_tabungan_tanggal ON tabungan (tanggal);
 `;
 
 /** Membuat tabel otomatis saat pertama kali dipakai. */
@@ -71,3 +82,20 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
   return res.rows as T[];
 }
 
+
+/** Jalankan beberapa query sebagai satu transaksi database (semua berhasil atau batal semua). */
+export async function withTransaction<T>(fn: (q: <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>) {
+  await ensureSchema();
+  const client: PoolClient = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(async (text, params = []) => (await client.query(text, params)).rows);
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}

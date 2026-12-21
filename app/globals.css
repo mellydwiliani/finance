@@ -178,6 +178,58 @@ button { font-family: inherit; }
 .stat-value.negative { color: var(--tomato-jam); }
 .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
 
+/* ── Saldo utama (kartu besar) ─────────────────────────────────── */
+.saldo-hero {
+  display: flex; align-items: stretch; gap: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--honeydew) 55%, var(--surface3) 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 26px 28px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+  animation: fadeSlideIn 0.25s ease both;
+}
+.saldo-hero::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--sky-blue), var(--coral-glow));
+}
+.saldo-hero.tabungan::before { background: linear-gradient(90deg, var(--success), var(--sky-blue)); }
+.saldo-hero-main { flex: 1; min-width: 0; }
+.saldo-hero-label {
+  display: block; font-size: 11px; font-weight: 700; color: var(--text3);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px;
+}
+.saldo-hero-value {
+  font-family: var(--mono); font-size: 40px; font-weight: 500; line-height: 1.1;
+  color: var(--text); letter-spacing: -1px; overflow-wrap: anywhere;
+}
+.saldo-hero-value.negative { color: var(--tomato-jam); }
+.saldo-hero-sub { display: block; font-size: 12.5px; color: var(--text2); margin-top: 8px; }
+.saldo-hero-side {
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 200px; padding: 14px 18px;
+  background: rgba(255,255,255,0.75); border: 1px solid var(--border);
+  border-radius: var(--radius); text-decoration: none; color: inherit;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.saldo-hero-side:hover { border-color: var(--sky-blue); box-shadow: 0 0 0 3px rgba(98,196,218,0.15); }
+.saldo-hero-side .saldo-hero-label { margin-bottom: 4px; }
+.saldo-hero-side .saldo-hero-sub { margin-top: 4px; color: var(--accent-dark); font-weight: 600; font-size: 11.5px; }
+.saldo-hero-tab { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--success-dk); }
+
+.stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.check-row {
+  display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+  font-size: 12.5px; font-weight: 500; color: var(--text2); letter-spacing: 0;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 12px; margin: 4px 0 0;
+}
+.check-row input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--sky-blue); flex-shrink: 0; }
+.plain-fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+.plain-fieldset:disabled { opacity: 0.65; }
+
 /* ── Toolbar ───────────────────────────────────────────────────── */
 .toolbar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -418,7 +470,16 @@ tr.muted td { color: var(--text3); }
   .page-header .header-actions { display: none; }
   .card { padding: 16px; }
 
-  .stats, .stats.three { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stats, .stats.three, .stats.two { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .saldo-hero { flex-direction: column; padding: 20px 18px 16px; gap: 12px; margin-bottom: 10px; }
+  .saldo-hero-value { font-size: 30px; }
+  .saldo-hero-side {
+    min-width: 0; flex-direction: row; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 2px 10px; padding: 10px 14px;
+  }
+  .saldo-hero-side .saldo-hero-label { margin: 0; }
+  .saldo-hero-tab { font-size: 16px; }
+  .saldo-hero-side .saldo-hero-sub { flex-basis: 100%; margin: 0; }
   .stats.three .stat-card:last-child { grid-column: span 2; }
   .stat-card { padding: 12px 14px; }
   .stat-value { font-size: 15px; }

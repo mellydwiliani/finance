@@ -9,6 +9,8 @@ export type Transaksi = {
   kategori: string | null;
   jenis: Jenis;
   jumlah: number;
+  /** true bila catatan ini dibuat otomatis dari menu Tabungan */
+  dari_tabungan?: boolean;
 };
 
 export type Filter = {
@@ -42,7 +44,8 @@ export async function getTransaksi(f: Filter) {
   }
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   return sql<Transaksi>(
-    `SELECT id, tanggal, keterangan, kategori, jenis, jumlah
+    `SELECT id, tanggal, keterangan, kategori, jenis, jumlah,
+            EXISTS (SELECT 1 FROM tabungan tb WHERE tb.transaksi_id = transaksi.id) AS dari_tabungan
        FROM transaksi ${clause}
       ORDER BY tanggal ASC, id ASC`,
     params,
@@ -103,4 +106,31 @@ export async function getTahunTersedia() {
     `SELECT DISTINCT EXTRACT(YEAR FROM tanggal)::int AS tahun FROM transaksi ORDER BY 1 DESC`,
   );
   return rows.map((r) => r.tahun);
+}
+
+// ── Tabungan ────────────────────────────────────────────────────
+
+export type JenisTabungan = 'setor' | 'ambil';
+
+export type Tabungan = {
+  id: number;
+  tanggal: string;
+  keterangan: string | null;
+  jenis: JenisTabungan;
+  jumlah: number;
+  transaksi_id: number | null;
+};
+
+export async function getTabungan() {
+  return sql<Tabungan>(
+    `SELECT id, tanggal, keterangan, jenis, jumlah, transaksi_id
+       FROM tabungan ORDER BY tanggal ASC, id ASC`,
+  );
+}
+
+export async function getTotalTabungan() {
+  const [row] = await sql<{ total: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN jenis = 'setor' THEN jumlah ELSE -jumlah END), 0) AS total FROM tabungan`,
+  );
+  return row.total;
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getKategori, getSaldoSebelum, getTransaksi } from '@/lib/data';
+import Link from 'next/link';
+import { getKategori, getSaldoSebelum, getTotalTabungan, getTransaksi } from '@/lib/data';
 import { parseFilter } from '@/lib/params';
 import { namaBulan, rp } from '@/lib/format';
 import Toolbar from '@/components/Toolbar';
@@ -16,12 +17,13 @@ export default async function CatatanPage({
   const filter = parseFilter(await searchParams);
   const difilter = Boolean(filter.q || filter.jenis);
 
-  let rows, saldoAwal, kategori;
+  let rows, saldoAwal, kategori, tabungan;
   try {
-    [rows, saldoAwal, kategori] = await Promise.all([
+    [rows, saldoAwal, kategori, tabungan] = await Promise.all([
       getTransaksi(filter),
       getSaldoSebelum(filter.bulan),
       getKategori(),
+      getTotalTabungan(),
     ]);
   } catch (e) {
     console.error(e);
@@ -45,6 +47,7 @@ export default async function CatatanPage({
     return { ...r, saldo: difilter ? null : saldo };
   });
   const periode = filter.bulan ? namaBulan(filter.bulan) : 'Semua waktu';
+  const hasil = difilter ? masuk - keluar : saldo;
 
   return (
     <>
@@ -55,7 +58,23 @@ export default async function CatatanPage({
         </div>
       </div>
 
-      <div className={`stats ${difilter ? 'three' : ''}`}>
+      {/* Saldo akhir: kartu utama, paling besar */}
+      <div className="saldo-hero">
+        <div className="saldo-hero-main">
+          <div className="saldo-hero-label">{difilter ? 'Selisih (hasil filter)' : 'Saldo Akhir'}</div>
+          <div className={`saldo-hero-value ${hasil < 0 ? 'negative' : ''}`}>{rp(hasil)}</div>
+          <div className="saldo-hero-sub">
+            {difilter ? 'Uang masuk − uang keluar dari catatan yang tampil' : `Sisa uang · ${periode}`}
+          </div>
+        </div>
+        <Link href="/tabungan" className="saldo-hero-side">
+          <span className="saldo-hero-label">Tabungan</span>
+          <span className="saldo-hero-tab">{rp(tabungan)}</span>
+          <span className="saldo-hero-sub">Lihat tabungan ›</span>
+        </Link>
+      </div>
+
+      <div className={`stats ${difilter ? 'two' : 'three'}`}>
         {!difilter && (
           <div className="stat-card">
             <div className="stat-label">Saldo Awal</div>
@@ -72,13 +91,6 @@ export default async function CatatanPage({
           <div className="stat-label">Uang Keluar</div>
           <div className="stat-value negative">{rp(keluar)}</div>
           <div className="stat-sub">{rows.filter((r) => r.jenis === 'keluar').length} catatan</div>
-        </div>
-        <div className="stat-card saldo">
-          <div className="stat-label">{difilter ? 'Selisih' : 'Saldo Akhir'}</div>
-          <div className={`stat-value ${(difilter ? masuk - keluar : saldo) < 0 ? 'negative' : ''}`}>
-            {rp(difilter ? masuk - keluar : saldo)}
-          </div>
-          <div className="stat-sub">{difilter ? 'Masuk − keluar (hasil filter)' : 'Sisa uang saat ini'}</div>
         </div>
       </div>
 

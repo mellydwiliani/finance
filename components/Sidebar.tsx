@@ -7,6 +7,7 @@ import { logout } from '@/app/actions';
 
 const MENU = [
   { href: '/', label: 'Catatan', icon: '▤' },
+  { href: '/tabungan', label: 'Tabungan', icon: '◎' },
   { href: '/ringkasan', label: 'Ringkasan', icon: '▧' },
 ];
 
