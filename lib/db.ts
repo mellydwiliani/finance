@@ -1,0 +1,59 @@
+import { Pool, types } from 'pg';
+
+// DATE -> string 'YYYY-MM-DD' (hindari geser zona waktu), NUMERIC -> number
+types.setTypeParser(1082, (v) => v);
+types.setTypeParser(1700, (v) => parseFloat(v));
+types.setTypeParser(20, (v) => parseInt(v, 10));
+
+const globalForDb = globalThis as unknown as { pool?: Pool; schemaReady?: Promise<void> };
+
+function createPool() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL belum diisi. Lihat file .env.example');
+  const isLocal = /@(localhost|127\.0\.0\.1)/.test(url);
+  return new Pool({
+    connectionString: url,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: 5,
+  });
+}
+
+export function getPool() {
+  if (!globalForDb.pool) globalForDb.pool = createPool();
+  return globalForDb.pool;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS transaksi (
+  id          SERIAL PRIMARY KEY,
+  tanggal     DATE NOT NULL,
+  keterangan  TEXT NOT NULL,
+  kategori    VARCHAR(100),
+  jenis       VARCHAR(10) NOT NULL CHECK (jenis IN ('masuk', 'keluar')),
+  jumlah      NUMERIC(15, 2) NOT NULL CHECK (jumlah > 0),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_transaksi_tanggal ON transaksi (tanggal);
+`;
+
+/** Membuat tabel otomatis saat pertama kali dipakai. */
+function ensureSchema() {
+  if (!globalForDb.schemaReady) {
+    globalForDb.schemaReady = getPool()
+      .query(SCHEMA)
+      .then(() => undefined)
+      .catch((err) => {
+        globalForDb.schemaReady = undefined;
+        throw err;
+      });
+  }
+  return globalForDb.schemaReady;
+}
+
+export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []) {
+  await ensureSchema();
+  const res = await getPool().query(text, params);
+  return res.rows as T[];
+}
+
