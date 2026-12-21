@@ -7,8 +7,22 @@ types.setTypeParser(20, (v) => parseInt(v, 10));
 
 const globalForDb = globalThis as unknown as { pool?: Pool; schemaReady?: Promise<void> };
 
+/**
+ * Cari alamat database. Integrasi Vercel (Neon/Supabase) bisa memberi nama berbeda,
+ * mis. DATABASE_URL, POSTGRES_URL, atau dengan awalan: STORAGE_DATABASE_URL.
+ */
+export function databaseUrl() {
+  const env = process.env;
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  if (env.POSTGRES_URL) return env.POSTGRES_URL;
+  const key =
+    Object.keys(env).find((k) => k.endsWith('_DATABASE_URL') && !k.includes('UNPOOLED')) ??
+    Object.keys(env).find((k) => k.endsWith('_POSTGRES_URL'));
+  return key ? env[key] : undefined;
+}
+
 function createPool() {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (!url) throw new Error('DATABASE_URL belum diisi. Lihat file .env.example');
   const isLocal = /@(localhost|127\.0\.0\.1)/.test(url);
   return new Pool({
