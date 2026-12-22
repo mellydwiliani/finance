@@ -8,7 +8,7 @@ export default function TahunSelect({ tahun, pilihan }: { tahun: number; pilihan
     <select
       aria-label="Pilih tahun"
       value={tahun}
-      style={{ width: 'auto', minWidth: 120 }}
+      className="tahun-select"
       onChange={(e) => router.replace(`/ringkasan?tahun=${e.target.value}`)}
     >
       {pilihan.map((t) => (

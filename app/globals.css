@@ -313,6 +313,19 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(98,196,218,0.18);
 }
 input::placeholder { color: var(--text3); }
+
+/* Dropdown: tampilan sama di semua browser, panah sendiri */
+select {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238A98B4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  padding-right: 34px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tahun-select { width: auto; min-width: 150px; }
 .input-amount { font-family: var(--mono) !important; font-size: 16px !important; font-weight: 500; }
 .input-prefix { position: relative; }
 .input-prefix span {
@@ -498,12 +511,35 @@ tr.muted td { color: var(--text3); }
   .stat-value { font-size: 15px; }
 
   .toolbar { padding: 12px; gap: 8px; }
-  .month-nav { width: 100%; }
-  .month-nav input[type=month] { flex: 1; width: auto; }
+  /* Navigasi bulan: panah, bulan, dan tombol Semua sama tinggi */
+  .month-nav {
+    width: 100%; display: grid; gap: 6px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  }
+  .month-nav .btn { height: 44px; min-height: 44px; }
+  .month-nav .btn-icon { width: 44px; font-size: 22px; line-height: 1; }
+  .month-nav .btn-sm { padding: 0 16px; font-size: 14px; justify-content: center; }
+  .month-nav input[type=month] { width: 100%; text-align: center; font-weight: 600; }
+  .month-nav input[type=month]::-webkit-date-and-time-value { text-align: center; }
   .toolbar .search { flex: 1 1 100%; }
-  .toolbar select { flex: 1; min-width: 0; }
+  /* Pilihan jenis & export: dua kolom sama besar, isi rata tengah */
+  .toolbar select {
+    flex: 1 1 0; min-width: 0;
+    text-align: center; text-align-last: center; padding-left: 34px;
+  }
   .toolbar .spacer { display: none; }
-  .toolbar .btn-export { flex: 1; justify-content: center; }
+  .toolbar .btn-export {
+    flex: 1 1 0; min-width: 0; justify-content: center;
+    height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px;
+  }
+  .hide-sm { display: none; }
+
+  /* Ringkasan: dropdown tahun penuh, isi rata tengah */
+  .page-header > div { flex: 1 1 100%; }
+  .tahun-select {
+    width: 100%; flex: 1 1 100%;
+    text-align: center; text-align-last: center; padding-left: 34px;
+  }
 
   /* Tabel diganti daftar kartu */
   .tx-table { display: none; }
@@ -561,7 +597,19 @@ tr.muted td { color: var(--text3); }
 
   /* input >= 16px supaya iOS tidak auto-zoom */
   input[type=text], input[type=date], input[type=month], input[type=search],
-  input[type=password], select, textarea { font-size: 16px; }
+  input[type=password], input[type=number], select, textarea { font-size: 16px; }
+
+  /* Semua kolom isian sama tinggi (tanggal tidak lagi lebih besar) */
+  input[type=text], input[type=date], input[type=month], input[type=search],
+  input[type=password], input[type=number], select {
+    height: 44px; min-height: 44px;
+  }
+  input[type=date], input[type=month] {
+    -webkit-appearance: none; appearance: none;
+    display: block; padding-top: 0; padding-bottom: 0; line-height: 41px;
+    background-color: var(--surface);
+  }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
   .ringkasan-table { min-width: 520px; }
 }

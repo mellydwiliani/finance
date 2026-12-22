@@ -81,7 +81,7 @@ export default function Toolbar({ bulan, q, jenis }: { bulan: string | null; q: 
       <div className="spacer" />
 
       <a className="btn btn-ghost btn-export" href={`/api/export?${exportQs}`}>
-        ⇩ Export Excel (CSV)
+        ⇩ Export Excel<span className="hide-sm">&nbsp;(CSV)</span>
       </a>
     </div>
   );
